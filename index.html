@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Madhavi's 2027 planner</title>
-<meta name="claude:search" content="A personal 2027 life planner set in an illustrated mountain landscape that changes from dawn to night. Ticking habits moves a climber up the mountain. Has to-dos, a tap-to-fill water glass, mood, journal, calendar, health, goals, a savings jar that fills with coins, a content list, a vision board of draggable photos, a year in dots and a monthly reset. Frosted glass panels in pink, lilac and peach, with sounds. Also known as a habit tracker or digital bullet journal.">
+<meta name="claude:search" content="A personal 2027 life planner set in an illustrated mountain landscape that changes from dawn to night. Ticking habits moves a climber up the mountain. Has to-dos, a tap-to-fill water glass, mood, journal, calendar, health, goals, a savings jar that fills with coins, a content list, a vision board of draggable photos, a year in dots, a searchable record of everything finished and a monthly reset. Frosted glass panels in pink, lilac and peach, with sounds. Also known as a habit tracker or digital bullet journal.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,900&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=Manrope:wght@400..700&display=swap">
 <style>
@@ -231,6 +231,12 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:26px}.key span{display:flex;align-items:center;gap:8px}.key i{width:14px;height:14px;border-radius:50%}
 #read{min-height:24px;margin-bottom:16px}
 
+/* everything done */
+.sums{display:flex;flex-wrap:wrap;gap:18px 40px;margin-bottom:20px}.sums .num{font-size:60px}
+.past{padding:16px 0;border-top:1px solid var(--line);display:grid;gap:6px}.past:first-child{border-top:0;padding-top:0}
+.when{font:600 18px/1.3 var(--serif);text-align:left;min-height:44px;justify-self:start}.when:hover{text-decoration:underline}
+.got{display:flex;gap:10px;align-items:flex-start;padding:4px 0;overflow-wrap:anywhere}.got svg{margin-top:1px;color:#6c3fae;stroke-width:2.6}
+.quote{font:italic 400 16px/1.45 var(--serif);max-width:70ch;overflow-wrap:anywhere}
 /* reset + setup */
 .moon{width:74px;flex:none;animation:bob 3s ease-in-out infinite alternate}
 .fields{display:grid;gap:14px}.fields textarea{min-height:92px}
@@ -410,6 +416,11 @@ input.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.8)}40%{
     <div class="panel"><p id="read" role="status"></p><div class="key" id="key"></div><div class="months" id="months"></div></div>
   </section>
 
+  <section id="p-done" hidden>
+    <div class="panel"><div class="sums" id="doneSum"></div><label class="f">Find something you did<input id="findDone" type="search" autocomplete="off" maxlength="100"></label></div>
+    <div class="panel"><div id="doneList"></div><button class="btn" id="moreDone" style="margin-top:14px" hidden>Show earlier days</button></div>
+  </section>
+
   <section id="p-reset" hidden>
     <div class="two">
       <div class="panel"><div class="top" style="flex-wrap:nowrap"><button class="ic" id="prevReset" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="resetName" style="font-size:26px;text-align:center"></h2><button class="ic" id="nextReset" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -424,6 +435,8 @@ input.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.8)}40%{
       <div class="set"><div><h2>Your climber</h2><p class="hint">Add a photo of your face and it climbs the mountain for you.</p></div><div class="row"><button class="btn" id="addFace">Choose photo</button><button class="btn no" id="dropFace" hidden>Remove photo</button><input type="file" id="faceFile" accept="image/*" hidden></div></div>
       <div class="set"><div><h2>Sounds</h2><p class="hint">Ticks, water, coins and page turns.</p></div><button class="btn" id="mute"></button></div>
       <div class="set"><div><h2>Name and word</h2><p class="hint" id="meSay"></p></div><button class="btn" id="editMe2">Change</button></div>
+      <div class="set"><div><h2>Where it’s saved</h2><p class="hint" id="whereSay"></p></div></div>
+      <div class="set"><div><h2>Backup file</h2><p class="hint" id="backSay" role="status">Keep a copy of everything, photos included, or bring one in from another copy of the planner.</p></div><div class="row"><button class="btn" id="saveBack">Save a backup</button><button class="btn" id="openBack">Bring in a backup</button><input type="file" id="backFile" accept=".json,application/json" hidden></div></div>
       <div class="set"><div><h2>How points work</h2><p class="hint">Habit 10, to-do 5, mood 5, journal entry 10, each glass of water 1. Every 500 points is a new level. Your streak counts days in a row with at least one point.</p></div></div>
     </div>
   </section>
@@ -438,6 +451,7 @@ input.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.8)}40%{
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const CHECK=svg('M5 12.500l4.500 4.500L19 7.500');
 const PEN=svg('M5 19l1-4L16 5l3 3L9 18zM14 7l3 3'),X=svg('M6 6l12 12M18 6L6 18'),PLUS=svg('M12 5v14M5 12h14'),MINUS=svg('M5 12h14');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -467,7 +481,7 @@ const MOODS=[['5','Joyful','M14 27q8 9 16 0'],['4','Good','M15 28q7 5 14 0'],['3
 /* ---------- store: server copy + unsent patches. A null patch means delete. ----------
    ids: me, goal-N, habit-N, day-YYYY-MM-DD, todo-x, plan-x, money, cash-x, idea-x, pic-x, reset-YYYY-MM */
 const server=new Map(),pend=new Map(),fly=new Map(),timers=new Map(),fails=new Map();
-let col=null,ready=false,local=false;
+let col=null,ready=false,local=false,saver=null;
 const STASH='planner27-unsent',LOCAL='planner27-local';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const merge=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?merge(o[k]||{},b[k]):b[k];return o};
@@ -514,7 +528,7 @@ async function flush(id){
     const later=pend.get(id);
     pend.set(id,later===undefined?patch:later===null||patch===null?later:merge(patch,later));
     const n=(fails.get(id)||0)+1;fails.set(id,n);
-    note(bad.code==='quota_exceeded'?'Your planner is full, so new entries can’t be saved. Remove some old plans or to-dos.':'Your latest changes aren’t saved yet. Keep this page open and it will keep trying.');
+    note(home&&bad.code==='unavailable'?'The planner’s window was closed, so changes can’t be saved. Open “Start planner” again and keep this page open.':bad.code==='quota_exceeded'?'Your planner is full, so new entries can’t be saved. Remove some old plans or to-dos.':'Your latest changes aren’t saved yet. Keep this page open and it will keep trying.');
     if(n<30&&!timers.has(id))timers.set(id,setTimeout(()=>flush(id),Math.min(60000,1500*2**Math.min(n,6))));
   }
   stash();
@@ -526,11 +540,29 @@ addEventListener('pagehide',flushAll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushAll()});
 addEventListener('online',flushAll);
 const note=t=>{$('note').hidden=!t;$('note').textContent=t};
-const status=()=>{$('saved').textContent=!ready?'':pend.size||fly.size?'Saving…':local?'Saved in this browser':'All changes saved'};
+const status=()=>{$('saved').textContent=!ready?'':pend.size||fly.size?'Saving…':local?'Saved in this browser':home?'Saved on this computer':'All changes saved'};
 function open(){ready=true;$('main').inert=false;note('');status();render()}
 
+// served by server.js: give it the same shape as claude.ai's database, so one saving path serves both
+function homeBase(){
+  if(!document.querySelector('meta[name=planner-backend]'))return null;
+  let writes=0;
+  const call=async(method,url,body,type)=>{
+    let r;try{r=await fetch(url,{method,headers:{'X-Planner':'1',...(body?{'Content-Type':type||'application/json'}:{})},body:body&&(type?body:JSON.stringify(body)),keepalive:!type&&method!=='GET'&&JSON.stringify(body||'').length<6e4})}catch{throw{code:'unavailable'}}
+    const v=await r.json().catch(()=>({}));if(!r.ok)throw{code:v.code||'upstream_error'};return v};
+  const put=(m,id,d)=>{writes++;return call(m,'/api/docs/'+id,d).finally(()=>writes++)};
+  const docs={doc:id=>({set:d=>put('PUT',id,d),update:d=>put('PATCH',id,d),delete:()=>put('DELETE',id)}),
+    onSnapshot(next){
+      const pull=async()=>{const w=writes;try{const all=await call('GET','/api/docs');if(w!==writes)return ready||pull();next({metadata:{fromCache:false},docs:all.map(([id,d])=>({id,data:()=>d,metadata:{}}))})}catch{if(!ready)setTimeout(pull,2000)}};
+      pull();addEventListener('focus',()=>ready&&pull());     // picks up changes made in another tab
+    }};
+  const kit={db:{collection:()=>docs},user:{id:async()=>'me'},assets:{upload:b=>call('POST','/api/photos',b,b.type),delete:a=>call('DELETE','/_blob/'+a)}};
+  return{use:async n=>kit[n]||null};
+}
+let home=false;
 async function boot(){
-  if(!window.claude?.use){                       // opened as a plain file
+  const sys=window.claude?.use?window.claude:homeBase();home=!!sys&&!window.claude?.use;
+  if(!sys){                       // opened as a plain file
     local=true;for(const[k,v]of Object.entries(ls.get(LOCAL)||{}))server.set(k,v);
     return open();
   }
@@ -538,10 +570,11 @@ async function boot(){
   const slow=setTimeout(()=>note('Still connecting to your saved planner. Check your connection; it will open by itself.'),10000);
   const fail=t=>{clearTimeout(slow);ready=false;$('main').inert=true;note(t)};
   try{
-    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const[db,user]=await Promise.all([sys.use('db'),sys.use('user')]);
     const me=db&&user?await user.id():null;
     if(!me)return fail('Your planner can’t save in this view. Open it on claude.ai while signed in.');
-    claude.use('assets').then(a=>{assets=a}).catch(()=>{});  // may answer late; only photos need it
+    sys.use('downloads').then(d=>{saver=d;render()}).catch(()=>{});
+    sys.use('assets').then(a=>{assets=a}).catch(()=>{});  // may answer late; only photos need it
     col=db.collection('data/users/'+me);
     col.onSnapshot(s=>{
       if(s.metadata.fromCache&&!ready)return;     // never edit on top of an unconfirmed copy
@@ -568,14 +601,14 @@ const remove=(id,what)=>{const was=get(id);if(!was)return;save(id,null);toast(`$
 
 /* ---------- one dialog for every edit ---------- */
 let after=null;
-function ask({title,fields,go,drop,dropLabel,extra=''}){
+function ask({title,fields,go,drop,dropLabel,extra='',okLabel='Save'}){
   const f=$('dlgForm');
   const one=x=>x.pick?`<fieldset><legend>${x.label}</legend><div class="picks">${x.pick.map(([v,html,cls])=>`<label><input type="radio" name="f-${x.id}" value="${esc(v)}"${String(v)===String(x.v)?' checked':''} aria-label="${esc(cls?.name||html)}"><span class="${cls?.c||''}">${html}</span></label>`).join('')}</div></fieldset>`
     :`<label>${x.label}${x.area?`<textarea id="f-${x.id}" style="min-height:92px" maxlength="300">${esc(x.v)}</textarea>`:`<input id="f-${x.id}" type="${x.type||'text'}" value="${esc(x.v)}" maxlength="300" autocomplete="off" ${x.attr||''}>`}</label>`;
   const main=fields.filter(x=>!x.pair),pair=fields.filter(x=>x.pair);
   f.innerHTML=`<h2 id="dlgTitle">${esc(title)}</h2>${extra}${main.map(one).join('')}${pair.length?`<div class="pair">${pair.map(one).join('')}</div>`:''}
   <p class="err" id="dlgErr" role="alert" hidden></p>
-  <div class="row">${drop?`<button type="button" class="btn no" id="dlgDrop">${dropLabel}</button>`:''}<button type="button" class="btn" id="dlgClose">Cancel</button><button class="btn go">Save</button></div>`;
+  <div class="row">${drop?`<button type="button" class="btn no" id="dlgDrop">${dropLabel}</button>`:''}<button type="button" class="btn" id="dlgClose">Cancel</button><button class="btn go">${okLabel}</button></div>`;
   after=()=>{
     const v={};for(const x of fields){
       if(x.pick){v[x.id]=f.querySelector(`[name="f-${x.id}"]:checked`)?.value??x.v;continue}
@@ -586,7 +619,7 @@ function ask({title,fields,go,drop,dropLabel,extra=''}){
   $('dlgClose').onclick=()=>$('dlg').close();
   if(drop)$('dlgDrop').onclick=()=>{$('dlg').close();drop()};
   if(!$('dlg').open)$('dlg').showModal();
-  $('f-'+fields[0].id)?.focus();
+  fields.length&&$('f-'+fields[0].id)?.focus();
 }
 $('dlgForm').addEventListener('submit',e=>{e.preventDefault();after?.()});
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(b)editPlan(b.dataset.plan)});
@@ -694,6 +727,9 @@ async function keep(file,max){
   c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+  return keepBlob(b);
+}
+async function keepBlob(b){
   if(local){const id='p'+uid();await done((await store('readwrite')).put(b,id));urls.set(id,URL.createObjectURL(b));return id}
   if(!assets)throw{code:'off'};
   return(await assets.upload(b)).id;
@@ -714,6 +750,7 @@ const PAGES=[
   ['content','Content','M4 7h11v10H4ZM15 11l5-3v8l-5-3','From idea to shared'],
   ['vision','Vision board','M4 4h7v9H4ZM13 4h7v5h-7ZM13 11h7v9h-7ZM4 15h7v5H4Z','What you want 2027 to look like'],
   ['year','Year in dots','M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01','One dot a day, coloured by mood'],
+  ['done','Done list','M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2','Every finished task, kept all year'],
   ['reset','Monthly reset','M6 3h12v18H6ZM9 8h6M9 12h6M9 16h3','Look back, let go, begin again'],
   ['setup','Settings','M12 3a9 9 0 1 0 0 18c2 0 2-1 1.500-2-1-2 0-3 2-3H18c2 0 3-2 3-4a9 9 0 0 0-9-9M8 10h.01M12 7h.01M16 10h.01M8 14h.01','Your sky, sounds and climber']];
 const NAMES=PAGES.map(p=>p[0]);
@@ -742,7 +779,7 @@ function render(){
   if(shown!==p)document.querySelectorAll('#nav a').forEach(a=>{if(a.hash==='#'+p){a.setAttribute('aria-current','page');const n=$('nav');n.scrollLeft=a.offsetLeft-n.clientWidth/2+a.clientWidth/2}else a.removeAttribute('aria-current')});
   shown=p;
   drawTop(p);
-  ({today:drawToday,goals:drawGoals,calendar:drawCal,year:drawYear,health:drawHealth,money:drawMoney,content:drawContent,vision:drawVision,reset:drawReset,setup:drawSetup})[p]();
+  ({today:drawToday,goals:drawGoals,calendar:drawCal,year:drawYear,health:drawHealth,money:drawMoney,content:drawContent,vision:drawVision,reset:drawReset,done:drawDone,setup:drawSetup})[p]();
   if(f&&document.activeElement?.id!==f&&!$('dlg').open)$(f)?.focus({preventScroll:true});
 }
 function drawTop(p){
@@ -965,6 +1002,7 @@ document.querySelectorAll('[data-reset]').forEach(t=>t.addEventListener('input',
 
 /* ---------- settings ---------- */
 function drawSetup(){
+  $('whereSay').textContent=local?'Only in this browser for now. Open “Start planner” in the planner folder to save to a database on this computer.':home?'In a database on this computer, with a copy made every day. Nothing is deleted at the end of the year.':'In your private database on claude.ai, from any device you sign in on. Nothing is deleted at the end of the year.';
   put('skyPick',[...SKIES,['clock','Follow my clock']].map(([id,n])=>`<button class="btn" id="pick-${id}" data-sky="${id}" aria-pressed="${prefs.sky===id}">${n}</button>`).join(''));
   $('mute').textContent=prefs.sound?'Sounds are on':'Sounds are off';$('mute').setAttribute('aria-pressed',prefs.sound);
   const me=get('me');$('meSay').textContent=[me.name,me.word].filter(Boolean).join(', ')||'Not set yet';$('dropFace').hidden=!me.photo;
@@ -973,6 +1011,71 @@ $('mute').onclick=()=>{setPref('sound',!prefs.sound);snd('tick')};
 $('addFace').onclick=()=>$('faceFile').click();
 $('faceFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready)return;const old=get('me').photo;try{const a=await keep(f,320);save('me',{photo:a});lose(old);snd('win')}catch(x){note(why(x));setTimeout(()=>note(''),7000)}};
 $('dropFace').onclick=()=>{const a=get('me').photo;save('me',{photo:''});toast('Photo removed',()=>save('me',{photo:a}));setTimeout(()=>{if(get('me').photo!==a)lose(a)},9000)};
+
+/* ---------- the record: a ticked to-do is written onto its day, so clearing the list never loses it ---------- */
+const recorded=id=>ids('day-').find(d=>get(d)?.tasks?.[id]);
+function keepDone(id){
+  const t=get(id);if(!t?.done)return;const d=recorded(id)||'day-'+now;
+  if(get(d)?.tasks?.[id]!==t.t)save(d,{tasks:{[id]:t.t}});
+}
+let more=1;
+function drawDone(){
+  const find=$('findDone').value.trim().toLowerCase(),name={};
+  for(const id of new Set([...HABITS,...ids('habit-')])){const h=get(id);if(h?.k)name[h.k]=h.t||h.was||DEF[id]?.t||'Removed habit'}
+  let nt=0,nh=0,nd=0;const rows=[],seen=new Set();
+  for(const id of ids('day-').sort().reverse()){
+    const d=get(id)||{},k=id.slice(4),on=o=>Object.entries(o||{}).filter(x=>x[1]);
+    const ts=on(d.tasks).map(([i,t])=>{seen.add(i);return typeof t==='string'?t:get(i)?.t||'A finished to-do'}),hs=on(d.habits).map(([h])=>name[h]||'Removed habit');
+    nt+=ts.length;nh+=hs.length;if(worth(d)>0)nd++;
+    const hit=x=>!find||x.toLowerCase().includes(find),T=ts.filter(hit),H=hs.filter(hit),J=d.journal?.trim()&&(!find||d.journal.toLowerCase().includes(find));
+    const extra=find?[]:[d.water?`${+d.water} glass${+d.water===1?'':'es'} of water`:'',d.sleep?`${+d.sleep} hours of sleep`:''].filter(Boolean);
+    if(T.length||H.length||J||extra.length)rows.push([k,T,H,J?d.journal.trim():'',extra]);
+  }
+  const loose=list('todo-').filter(t=>t.done&&!seen.has(t.id)&&(!find||t.t.toLowerCase().includes(find)));nt+=loose.length;
+  put('doneSum',[[nt,'to-do','to-dos'],[nh,'habit ticked','habits ticked'],[nd,'active day','active days']].map(([n,a,b])=>`<p class="num">${n.toLocaleString('en-IN')}<small>${n===1?a:b}</small></p>`).join(''));
+  const li=x=>`<li class="got">${CHECK}<span>${esc(x)}</span></li>`;
+  put('doneList',(loose.length?`<div class="past"><h3>Finished before this record began</h3><ul>${loose.map(t=>li(t.t)).join('')}</ul></div>`:'')+rows.slice(0,more*30).map(([k,T,H,J,x])=>`<div class="past"><button class="when" id="w-${esc(k)}" data-open="${esc(k)}">${esc(say(k,LONG))}</button>${T.length?`<ul>${T.map(li).join('')}</ul>`:''}${H.length?`<p class="hint">Habits: ${esc(H.join(', '))}</p>`:''}${x.length?`<p class="hint">${esc(x.join(', '))}</p>`:''}${J?`<p class="quote">${esc(J.length>220?J.slice(0,220)+'…':J)}</p>`:''}</div>`).join('')||(loose.length?'':`<p class="empty">${find?'Nothing matches that search.':'Tick a to-do or a habit and it’s kept here for good.'}</p>`));
+  $('moreDone').hidden=rows.length<=more*30;
+}
+$('findDone').addEventListener('input',()=>{more=1;drawDone()});
+$('moreDone').onclick=()=>{more++;render()};
+
+/* ---------- one backup file that opens in any copy of the planner ---------- */
+const OK_ID=/^(me|money|(goal|habit|todo|plan|cash|idea|pic)-[\w-]{1,60}|day-\d{4}-\d\d-\d\d|reset-\d{4}-\d\d)$/,obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const tell=(t,ms)=>{$('backSay').textContent=t};
+$('saveBack').onclick=async()=>{
+  if(!ready)return;tell('Gathering your entries…');
+  const docs={},photos={};let missed=0;
+  for(const id of ids(''))if(get(id))docs[id]=get(id);
+  for(const a of new Set([docs.me?.photo,...list('pic-').map(p=>p.a)].filter(Boolean))){
+    try{const b=local?await done((await store('readonly')).get(a)):await fetch(picUrl(a)).then(r=>{if(!r.ok)throw 0;return r.blob()});
+      photos[a]=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})}catch{missed++}
+  }
+  const data=new Blob([JSON.stringify({app:'planner27',v:1,saved:now,docs,photos})],{type:'application/json'}),filename=`planner-backup-${now}.json`;
+  try{
+    if(saver)await saver.save({filename,data});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+    tell(missed?`Backup saved, but ${missed} photo${missed>1?'s':''} couldn’t be read.`:'Backup saved. Keep the file somewhere safe.');
+  }catch{tell('The backup wasn’t saved. Try again when you’re ready.')}
+};
+$('openBack').onclick=()=>$('backFile').click();
+$('backFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f||!ready)return;let b;
+  try{b=JSON.parse(await f.text())}catch{}e.target.value='';
+  if(b?.app!=='planner27'||!obj(b.docs))return tell('That isn’t a planner backup file.');
+  const todo=Object.entries(b.docs).filter(([id,d])=>OK_ID.test(id)&&obj(d)&&JSON.stringify(merge(d,get2(id)))!==JSON.stringify(get2(id)));
+  if(!todo.length)return tell('Everything in that backup is already here.');
+  ask({title:'Bring in this backup?',okLabel:'Bring it in',fields:[],extra:`<p>It adds what’s missing from ${todo.length} saved item${todo.length>1?'s':''}. Where both have an answer, the one already here stays.</p>`,go:async()=>{
+    let i=0;
+    for(const[id,d0]of todo){
+      tell(`Bringing in ${++i} of ${todo.length}…`);const d=merge(d0,get2(id)),k=id==='me'?'photo':id.startsWith('pic-')?'a':'';
+      if(k&&d[k]&&!get2(id)[k]){try{const[h,x]=String(b.photos?.[d[k]]).split(','),raw=atob(x);d[k]=await keepBlob(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:h.slice(5).split(';')[0]}))}catch{if(k==='a')continue;d[k]=''}}
+      pend.set(id,d);if(!local)stash();await flush(id);
+    }
+    render();tell(pend.size?'Some items are still saving. Keep this page open.':'Done. Your entries are all here.');
+  }});
+};
+const get2=id=>server.get(id)||{};
 
 /* ---------- actions ---------- */
 function editPlan(id){
@@ -985,7 +1088,7 @@ function editHabit(id){
   const was=id&&get(id),hs=habits(),{e,c}=was?look({id,...was},hs.findIndex(h=>h.id===id)):{e:'✨',c:hs.length%8};
   ask({title:was?'Edit habit':'Add a habit',fields:[{id:'t',label:'Habit',v:was?.t||'',need:'Write your habit.'},{id:'e',label:'Picture',v:e,pick:[...new Set([e,...FACES])].map(x=>[x,esc(x),{c:'em',name:x}])},{id:'c',label:'Colour',v:c,pick:TINTS.map((n,i)=>[i,'',{c:'sw c'+i,name:n}])}],
     go:v=>{const o={t:v.t,e:v.e,c:+v.c};save(id||'habit-'+uid(),was?o:{...o,k:'h'+uid()})},
-    drop:was?()=>{save(id,{t:''});toast('Habit removed',()=>save(id,was))}:null,dropLabel:'Remove habit'});
+    drop:was?()=>{save(id,{t:'',was:was.t});toast('Habit removed',()=>save(id,was))}:null,dropLabel:'Remove habit'});
 }
 function editGoal(id){
   const was=get(id);
@@ -1003,8 +1106,9 @@ document.addEventListener('click',e=>{
     ask({title:say(s.day,{weekday:'long',day:'numeric',month:'long'}),extra:ps.length?`<ul>${ps.map(p=>planRow(p,clock(p.time)||'Any time','q-')).join('')}</ul>`:'',
       fields:planFields({t:'',d:s.day}).map(x=>x.id==='t'?{...x,label:'New plan'}:x),go:v=>{save('plan-'+uid(),{t:v.t,d:v.d,time:v.time});month=+v.d.slice(5,7)-1;render();snd('pop')}});
   }
-  else if(s.edit){const t=get(s.edit);ask({title:'Edit to-do',fields:[{id:'t',label:'To-do',v:t.t,need:'Write what needs doing.'}],go:v=>save(s.edit,{t:v.t}),drop:()=>remove(s.edit,'To-do'),dropLabel:'Delete to-do'})}
-  else if(s.drop)remove(s.drop,'To-do');
+  else if(s.edit){const t=get(s.edit);ask({title:'Edit to-do',fields:[{id:'t',label:'To-do',v:t.t,need:'Write what needs doing.'}],go:v=>{save(s.edit,{t:v.t});if(recorded(s.edit))keepDone(s.edit)},drop:()=>{keepDone(s.edit);remove(s.edit,'To-do')},dropLabel:'Delete to-do'})}
+  else if(s.drop){keepDone(s.drop);remove(s.drop,'To-do')}
+  else if(s.open){leaveDay();at=s.open;location.hash='today';render();scrollTo(0,0)}
   else if(s.cash)remove(s.cash,'Entry');
   else if(s.show){show=s.show;render()}
   else if(s.habit)editHabit(s.habit);
@@ -1028,7 +1132,7 @@ const nap=n=>{if(!ready)return;const s=+dayDoc(now).sleep||0;save('day-'+now,{sl
 $('sleepLess').onclick=()=>nap(-.5);$('sleepMore').onclick=()=>nap(.5);
 document.addEventListener('change',e=>{
   const s=e.target.dataset,{id,checked}=e.target;
-  if(s.todo){save(s.todo,{done:checked});save('day-'+now,{tasks:{[s.todo]:checked}})}
+  if(s.todo){const was=recorded(s.todo);save(s.todo,{done:checked});if(checked)save('day-'+now,{tasks:{[s.todo]:get(s.todo).t}});else if(was)save(was,{tasks:{[s.todo]:false}})}
   else if(s.tick)save('day-'+at,{habits:{[s.tick]:checked}});
   else if(s.check)save('reset-'+resetM,{checks:{[s.check]:checked}});
   else return;
@@ -1060,7 +1164,7 @@ function confetti(){
   });
 }
 $('todoForm').addEventListener('submit',e=>{e.preventDefault();const t=$('todoIn').value.trim();if(!t||!ready)return $('todoIn').focus();$('todoIn').value='';save('todo-'+uid(),{t,done:false,at:Date.now()});snd('pop');$('todoIn').focus()});
-$('clearDone').onclick=()=>{const gone=list('todo-').filter(t=>t.done);gone.forEach(t=>save(t.id,null));toast(`${gone.length} to-do${gone.length>1?'s':''} removed`,()=>gone.forEach(({id,...t})=>save(id,t)))};
+$('clearDone').onclick=()=>{const gone=list('todo-').filter(t=>t.done);gone.forEach(t=>{keepDone(t.id);save(t.id,null)});toast(`${gone.length} to-do${gone.length>1?'s':''} removed`,()=>gone.forEach(({id,...t})=>save(id,t)))};
 $('journal').addEventListener('input',e=>save('day-'+at,{journal:e.target.value},700));
 $('clearJournal').onclick=()=>{const k='day-'+at,was=get(k).journal;save(k,{journal:''});toast('Journal entry cleared',()=>save(k,{journal:was}))};
 $('editMe').innerHTML=PEN;

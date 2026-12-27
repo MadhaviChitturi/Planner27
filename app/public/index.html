@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-scene="dusk">
+<head>
+<meta charset="utf-8">
+<title>Climb: a planner for your year</title>
+<meta name="description" content="Tick a habit, climb the mountain. Habits, to-dos, water, mood, goals and savings in one planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#86609b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene" aria-hidden="true"></div>
+<div id="gate" hidden></div>
+<div class="app" id="app">
+<aside>
+  <div class="who"><b id="sideYear"></b><p id="sideWord"></p></div>
+  <nav aria-label="Pages" id="nav"></nav>
+</aside>
+<main id="main">
+  <p id="note" role="status" hidden></p>
+  <header id="top">
+    <div class="hi">
+      <div class="daynav">
+        <button class="ic" id="prevDay" aria-label="Previous day"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span id="dayName"></span><i></i><span id="clock"></span>
+        <button class="ic" id="nextDay" aria-label="Next day"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="btn" id="backToday" style="color:var(--ink);text-shadow:none" hidden>Back to today</button>
+      </div>
+      <h1 id="greet"></h1>
+      <div class="word"><p id="word"></p><button class="ic" id="editMe" aria-label="Edit your name and word"></button></div>
+    </div>
+    <div class="pills">
+      <div><span class="pill"><span class="flame" aria-hidden="true">🔥</span><b id="streak"></b> day streak</span><span class="pill"><span aria-hidden="true">🪙</span><span><b id="points"></b> points</span><span id="level"></span></span></div>
+      <div class="pill bar2"><div class="ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="16"/><circle id="arc" cx="19" cy="19" r="16" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg><span id="ringN"></span></div><b class="txt2" id="ringT"></b><hr><span id="skies" class="row" style="gap:0;flex-wrap:nowrap" role="group" aria-label="Time of day in the scene"></span><hr><a href="#setup"><img class="face" id="face" alt="" hidden><span class="face" id="noface"></span>Scene</a></div>
+    </div>
+  </header>
+
+  <section id="p-today">
+    <div class="panel">
+      <div class="top"><h2>Today’s habits</h2><p class="hint">every tick takes you higher &nbsp;<b id="habN"></b></p></div>
+      <div class="top"><div class="tabs" id="tabs" role="group" aria-label="Show habits"></div><button class="btn" id="editHabits" aria-pressed="false">Edit</button></div>
+      <div class="cards" id="habits"></div>
+    </div>
+    <div class="panel" id="dayPlans" hidden><h2>Planned for this day</h2><ul id="dayPlanList"></ul></div>
+    <div class="two">
+      <div class="col">
+        <div class="panel">
+          <h2 style="margin-bottom:14px">Water</h2>
+          <div class="water">
+            <button id="glass" aria-describedby="waterSay"><svg viewBox="0 0 160 200" aria-hidden="true">
+              <defs><clipPath id="gc"><path d="M20 12H140L127 180Q126 190 115 190H45Q34 190 33 180Z"/></clipPath><linearGradient id="wg" x2="0" y2="1"><stop stop-color="#a5d0ff"/><stop offset="1" stop-color="#4d86e0"/></linearGradient></defs>
+              <path d="M20 12H140L127 180Q126 190 115 190H45Q34 190 33 180Z" fill="#ffffff80"/>
+              <g clip-path="url(#gc)"><g id="fill" style="transform:translateY(185px)">
+                <path class="surf b" d="M-80 14q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0V230H-80Z" fill="#c4e0ff"/>
+                <path class="surf" d="M0 20q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0V230H0Z" fill="url(#wg)"/>
+                <circle class="bub" cx="58" cy="140" r="4" fill="#ffffffa6"/><circle class="bub" cx="92" cy="160" r="3" fill="#ffffffa6"/><circle class="bub" cx="106" cy="125" r="5" fill="#ffffff8c"/>
+              </g></g>
+              <path d="M20 12H140L127 180Q126 190 115 190H45Q34 190 33 180Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M36 30l8 118" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+            </svg></button>
+            <div class="txt"><p class="num"><span id="waterN"></span><small>of 8</small></p><div class="drops" id="drops" aria-hidden="true"></div><p class="hint" id="waterSay" role="status"></p><button class="btn" id="waterBack">Take one back</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="top"><h2>To-do</h2><button class="btn" id="clearDone" hidden>Clear ticked</button></div>
+          <form class="add" id="todoForm"><input type="text" id="todoIn" aria-label="New to-do" placeholder="What needs doing?" maxlength="300" autocomplete="off"><button class="btn go">Add</button></form>
+          <ul id="todos"></ul>
+        </div>
+      </div>
+      <div class="col">
+        <div class="panel"><h2 style="margin-bottom:12px">Mood</h2><div class="moods" id="moods"></div></div>
+        <div class="panel">
+          <div class="top"><h2><label for="journal">Journal</label></h2><button class="btn no" id="clearJournal" hidden>Clear entry</button></div>
+          <textarea id="journal" maxlength="20000" placeholder="A few lines about the day"></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-calendar" hidden>
+    <div class="panel">
+      <div class="top"><h2 id="monthName" style="font-size:28px"></h2>
+      <div class="row"><button class="ic" id="prevMonth" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="nextMonth" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div class="week" id="week" aria-hidden="true"></div><div class="days" id="days"></div></div>
+    <div class="panel"><h2 id="listName" style="margin-bottom:6px"></h2><ul id="plans"></ul></div>
+  </section>
+
+  <section id="p-health" hidden>
+    <div class="two">
+      <div class="panel"><div class="water"><svg class="beat" viewBox="0 0 100 92" aria-hidden="true"><path d="M50 88C10 58 4 40 6 26 9 6 36 0 50 22 64 0 91 6 94 26 96 40 90 58 50 88Z" fill="#ef7f97"/><path d="M20 30c2-10 10-14 17-12" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".7"/></svg>
+        <div class="txt"><h2>Sleep last night</h2><div class="step" style="gap:14px"><button id="sleepLess" aria-label="Half an hour less sleep"></button><output id="sleep"></output><button id="sleepMore" aria-label="Half an hour more sleep"></button></div></div></div></div>
+      <div class="panel"><h2 style="margin-bottom:12px">Mood this week</h2><div class="faces" id="faces"></div></div>
+      <div class="panel"><h2>Water this week</h2><p class="hint">glasses a day, out of 8</p><div class="bars" id="wBars"></div></div>
+      <div class="panel"><h2>Sleep this week</h2><p class="hint">hours a night</p><div class="bars sl" id="sBars"></div></div>
+    </div>
+  </section>
+
+  <section id="p-goals" hidden>
+    <div class="panel"><div class="total"><b id="total"></b><p>total progress across your goals. The climber above stands at this height.</p></div><div class="goals" id="goals"></div></div>
+  </section>
+
+  <section id="p-money" hidden>
+    <div class="two wide">
+      <div class="panel jarbox">
+        <h2 id="jarName"></h2>
+        <svg id="jar" viewBox="0 0 260 310" role="img" aria-label="Savings jar">
+          <defs><linearGradient id="cg" x2="1"><stop stop-color="#fbe08a"/><stop offset=".5" stop-color="#f7c548"/><stop offset="1" stop-color="#dd9a2c"/></linearGradient><linearGradient id="jg" x2="1"><stop stop-color="#ffffffb3"/><stop offset=".4" stop-color="#ffffff40"/><stop offset="1" stop-color="#ffffff8c"/></linearGradient></defs>
+          <ellipse cx="130" cy="298" rx="104" ry="9" fill="#35204f2e"/>
+          <path d="M62 44H198C198 62 228 66 228 96V268Q228 294 200 294H60Q32 294 32 268V96C32 66 62 62 62 44Z" fill="url(#jg)"/>
+          <g id="coins"></g>
+          <path d="M62 44H198C198 62 228 66 228 96V268Q228 294 200 294H60Q32 294 32 268V96C32 66 62 62 62 44Z" fill="none" stroke="#fff" stroke-width="5"/>
+          <rect x="54" y="30" width="152" height="17" rx="8" fill="#ffffffd9" stroke="#fff" stroke-width="2"/><path d="M50 104v130" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".6"/>
+          <path class="glint" d="M196 116l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#fff"/><path class="glint" d="M86 200l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#fff"/><path class="glint" d="M160 246l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#fff"/>
+        </svg>
+        <p class="big" id="saved2"></p><p id="jarSay" role="status"></p>
+        <button class="btn" id="editJar"></button>
+      </div>
+      <div class="panel">
+        <h2 style="margin-bottom:14px">Add to the jar</h2>
+        <form id="cashForm" novalidate><div class="cash"><label class="f">Amount<input id="cashN" type="number" inputmode="decimal" min="0.01" step="any" autocomplete="off"></label><label class="f">What for (optional)<input id="cashT" type="text" maxlength="120" autocomplete="off"></label></div>
+        <p class="err" id="cashErr" role="alert" hidden></p>
+        <div class="row" style="margin:4px 0 18px"><button class="btn go" value="in">Drop it in</button><button class="btn" value="out">Take money out</button></div></form>
+        <h3 style="margin-bottom:4px">In and out</h3><ul id="cash"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-content" hidden>
+    <div class="panel"><form class="add" id="ideaForm" style="margin-bottom:16px"><input type="text" id="ideaIn" aria-label="New content idea" placeholder="A post, video or article idea" maxlength="300" autocomplete="off"><button class="btn go">Add idea</button></form><div class="lanes" id="lanes"></div></div>
+  </section>
+
+  <section id="p-vision" hidden>
+    <div class="panel"><div class="top"><p class="hint" id="boardSay" role="status">Drag photos anywhere. With a keyboard, use the arrow keys.</p><button class="btn go" id="addPics">Add photos</button></div>
+    <input type="file" id="picFile" accept="image/*" multiple hidden><div id="board"><div id="noPics"><h2>Your board is empty</h2><p>Add photos of what you want your year to look like, or drop them here.</p></div><div id="pics"></div></div></div>
+  </section>
+
+  <section id="p-year" hidden>
+    <div class="panel"><div class="top"><h2 id="yearName" style="font-size:28px"></h2><div class="row"><button class="ic" id="prevYear" aria-label="Previous year"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ic" id="nextYear" aria-label="Next year"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div><p id="read" role="status"></p><div class="key" id="key"></div><div class="months" id="months"></div></div>
+  </section>
+
+  <section id="p-done" hidden>
+    <div class="panel"><div class="sums" id="doneSum"></div><label class="f">Find something you did<input id="findDone" type="search" autocomplete="off" maxlength="100"></label></div>
+    <div class="panel"><div id="doneList"></div><button class="btn" id="moreDone" style="margin-top:14px" hidden>Show earlier days</button></div>
+  </section>
+
+  <section id="p-reset" hidden>
+    <div class="two">
+      <div class="panel"><div class="top" style="flex-wrap:nowrap"><button class="ic" id="prevReset" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="resetName" style="font-size:26px;text-align:center"></h2><button class="ic" id="nextReset" aria-label="Next month"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        <div class="row" style="flex-wrap:nowrap;gap:16px"><svg class="moon" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" fill="#d8c4f5"/><path d="M40 6a34 34 0 1 1-24 58A34 34 0 0 0 40 6Z" fill="#fff6d8"/><circle cx="54" cy="34" r="5" fill="#f1dfae"/><circle cx="48" cy="54" r="7" fill="#f1dfae"/></svg><p id="resetSum"></p></div><ul id="resetList" style="margin-top:12px"></ul></div>
+      <div class="panel fields"><label class="f" for="r-well">What went well?<textarea id="r-well" data-reset="well" maxlength="5000"></textarea></label><label class="f" for="r-go">What am I letting go of?<textarea id="r-go" data-reset="go" maxlength="5000"></textarea></label><label class="f" for="r-next">What matters most next month?<textarea id="r-next" data-reset="next" maxlength="5000"></textarea></label></div>
+    </div>
+  </section>
+
+  <section id="p-setup" hidden>
+    <div class="panel">
+      <div class="set"><div><h2>Scene</h2><p class="hint">Pick a sky, or let it follow your clock.</p></div><div class="row" id="skyPick"></div></div>
+      <div class="set"><div><h2>Your climber</h2><p class="hint">Add a photo of your face and it climbs the mountain for you.</p></div><div class="row"><button class="btn" id="addFace">Choose photo</button><button class="btn no" id="dropFace" hidden>Remove photo</button><input type="file" id="faceFile" accept="image/*" hidden></div></div>
+      <div class="set"><div><h2>Sounds</h2><p class="hint">Ticks, water, coins and page turns.</p></div><button class="btn" id="mute"></button></div>
+      <div class="set"><div><h2>Name and word</h2><p class="hint" id="meSay"></p></div><button class="btn" id="editMe2">Change</button></div>
+      <div class="set"><div><h2>Where it’s saved</h2><p class="hint" id="whereSay"></p></div></div>
+      <div class="set"><div><h2>Backup file</h2><p class="hint" id="backSay" role="status">Keep a copy of everything, photos included, or bring one in from another copy of the planner.</p></div><div class="row"><button class="btn" id="saveBack">Save a backup</button><button class="btn" id="openBack">Bring in a backup</button><input type="file" id="backFile" accept=".json,application/json" hidden></div></div>
+      <div class="set" id="accountBox" hidden><div><h2>Account</h2><p class="hint" id="accountSay"></p><p class="hint"><a href="privacy.html">Privacy: what’s kept and who can see it</a></p></div><div class="row"><button class="btn" id="signOut">Sign out</button><button class="btn no" id="dropAccount">Delete my account</button></div></div>
+      <div class="set"><div><h2>How points work</h2><p class="hint">Habit 10, to-do 5, mood 5, journal entry 10, each glass of water 1. Every 500 points is a new level. Your streak counts days in a row with at least one point.</p></div></div>
+    </div>
+  </section>
+  <div class="foot"><p id="saved" role="status"></p><button class="btn" id="feedback" hidden>Send feedback</button></div>
+</main>
+</div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form id="dlgForm" novalidate></form></dialog>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+
+<noscript>This planner needs JavaScript turned on.</noscript>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
