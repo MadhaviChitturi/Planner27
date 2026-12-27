@@ -46,7 +46,16 @@ language sql security invoker set search_path = '' as $$
 $$;
 
 -- ---------- the friend test ----------
-create table if not exists private.invites(code text primary key, uses_left int not null check (uses_left >= 0));
+-- The guest list: only these Google addresses can make an account.
+create table if not exists private.testers(email text primary key, added timestamptz not null default now());
+
+-- Gmail ignores dots and capitals, so A.Friend@gmail.com and afriend@gmail.com are the same person.
+create or replace function private.same_email(e text) returns text
+language sql immutable set search_path = '' as $$
+  select case when lower(trim(e)) ~ '@(gmail|googlemail)[.]com$'
+    then replace(split_part(lower(trim(e)), '@', 1), '.', '') || '@gmail.com'
+    else lower(trim(e)) end;
+$$;
 
 create table if not exists public.visits(       -- which days someone opened the app, never what they wrote
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -67,23 +76,18 @@ create table if not exists public.feedback(
   at timestamptz not null default now()
 );
 
-create or replace function public.check_invite(p_code text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from private.invites where code = upper(trim(p_code)) and uses_left > 0);
-$$;
-
--- No account is created without a working code, however the request is made.
-create or replace function private.use_invite() returns trigger
+-- No account is created for anyone else, however the request is made.
+create or replace function private.on_list() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  update private.invites set uses_left = uses_left - 1
-   where code = upper(trim(new.raw_user_meta_data ->> 'invite')) and uses_left > 0;
-  if not found then raise exception 'invite_needed'; end if;
-  new.raw_user_meta_data := new.raw_user_meta_data - 'invite';
+  if new.raw_app_meta_data ->> 'provider' = 'email'      -- Google proves who owns an address; a typed one proves nothing
+     or not exists (select 1 from private.testers t where private.same_email(t.email) = private.same_email(new.email)) then
+    raise exception 'not_on_list';
+  end if;
   return new;
 end $$;
-drop trigger if exists use_invite on auth.users;
-create trigger use_invite before insert on auth.users for each row execute function private.use_invite();
+drop trigger if exists on_list on auth.users;
+create trigger on_list before insert on auth.users for each row execute function private.on_list();
 
 -- ---------- photos: a private folder per person ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -109,7 +113,7 @@ end $$;
 alter table public.docs enable row level security;
 alter table public.visits enable row level security;
 alter table public.feedback enable row level security;
-alter table private.invites enable row level security;
+alter table private.testers enable row level security;
 
 revoke all on public.docs, public.visits, public.feedback from public, anon, authenticated;
 grant select, insert, update, delete on public.docs to authenticated;
@@ -156,12 +160,7 @@ $$;
 
 revoke execute on all functions in schema private from public, anon, authenticated;
 grant execute on function private.merge(jsonb, jsonb), private.photo_room() to authenticated;
-revoke execute on function public.save_doc(text, jsonb), public.open_day(date), public.delete_me(), public.check_invite(text) from public, anon, authenticated;
+revoke execute on function public.save_doc(text, jsonb), public.open_day(date), public.delete_me() from public, anon, authenticated;
 grant execute on function public.save_doc(text, jsonb), public.open_day(date), public.delete_me() to authenticated;
-grant execute on function public.check_invite(text) to anon, authenticated;
 
--- The first run makes one code that works for 20 people, and shows it below.
-insert into private.invites (code, uses_left)
-select 'CLIMB-' || upper(left(replace(gen_random_uuid()::text, '-', ''), 8)), 20
-where not exists (select 1 from private.invites);
-select code as your_invite_code, uses_left from private.invites;
+select 'Database is ready' as result, (select count(*) from private.testers) as people_on_the_guest_list;

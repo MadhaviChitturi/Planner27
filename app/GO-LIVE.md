@@ -1,35 +1,48 @@
 # Putting the planner online
 
-`public/` is the website. `setup.sql` is its database. Your own planner, one folder up, is separate and isn't touched by any of this.
+`public/` is the website. `setup.sql` is its database. Your own planner, one folder up, is separate.
 
-## 1. Database and sign-in (Supabase, free)
+## 1. Database (Supabase)
 
-1. Create an account at supabase.com, then a new project. Pick the region nearest your testers (Mumbai for India).
-2. Open **SQL Editor**, paste all of `setup.sql`, press **Run**. It ends by showing your invite code, which works for 20 people.
-3. Open **Authentication > Sign In / Providers > Email** and turn **Confirm email** off. Until you do step 4 below, Supabase only sends emails to your own team.
-4. Copy the project URL and the **publishable** key into `public/config.js`, and add the contact address testers can write to. Never put a secret key there.
+1. **SQL Editor**: paste all of `setup.sql`, press **Run**. It ends with "Database is ready".
+2. Add the guest list, one line per person, in a new query:
 
-## 2. Website (Vercel, free)
+       insert into private.testers(email) values
+         ('you@gmail.com'),
+         ('friend@gmail.com');
 
-Deploy the `public` folder as a static site with no build step. Then, in Supabase, open **Authentication > URL Configuration** and set the Site URL to the address Vercel gave you.
+   Only these Google addresses can make an account. Add more people later the same way.
+3. **Project Settings > API Keys**: copy the **publishable** key into `public/config.js`, and add the contact address testers can write to. Never put a secret key there.
 
-## 3. Check it before inviting anyone
+## 2. Website (Vercel)
 
-Create two accounts with two email addresses. Add a to-do and a photo in one, and make sure the other can't see them. Sign in on a phone too.
+Deploy only `app/public`, with no build step. From GitHub, set **Root Directory** to `app/public`. Deploying the whole repository would put your personal planner online.
 
-## 4. Forgotten passwords (worth doing before you invite people)
+## 3. Sign in with Google
 
-Emails to testers need your own email sender. In Supabase, open **Authentication > Emails > SMTP Settings** and enter one, such as a Gmail address with an app password. After that, "Forgot password?" works.
+1. In Supabase, open **Authentication > Sign In / Providers > Google** and copy the callback URL.
+2. In Google Cloud, create a project and open **Google Auth Platform**. Fill in the app name and your email. Audience: **External**.
+3. **Clients > Create client > Web application**:
+   - Authorized JavaScript origins: your Vercel address, like `https://climb-planner.vercel.app`
+   - Authorized redirect URIs: the callback URL from Supabase
+4. Paste the Client ID and Client Secret into Supabase, turn Google on, and save. The secret goes nowhere else.
+5. In **Authentication > URL Configuration**, set **Site URL** to your Vercel address with `/` at the end, and add the same address under **Redirect URLs**.
+6. In **Authentication > Sign In / Providers > Email**, turn Email off. Google is the only way in.
+
+## 4. Check it before inviting anyone
+
+Sign in with two Google accounts on the list. Add a to-do and a photo in one, and make sure the other can't see them. Try an account that isn't on the list: it should be turned away. Sign in on a phone too.
+
+If a link opened inside Instagram or another app won't sign in, open it in Chrome or Safari. Google blocks sign-in inside some apps.
 
 ## 5. The two-week test
-
-Send each friend: `https://YOUR-ADDRESS/?invite=YOUR-CODE`
 
 In the SQL Editor:
 
 - Who still opens it: `select * from private.test_report();`
 - What they told you: `select at, body from public.feedback order by at desc;`
-- More invites: `insert into private.invites values ('FRIENDS-2', 10);` (codes must be in capitals)
+
+Taking someone off the guest list stops a new account, but doesn't close one they already have.
 
 ## Limits to know
 

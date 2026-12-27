@@ -133,62 +133,35 @@ async function boot(){
     return open();
   }
   $('main').inert=true;
-  const hash=new URLSearchParams(location.hash.slice(1)),reset=hash.get('type')==='recovery',stale=hash.get('error_code');
+  const back=new URLSearchParams(location.hash.slice(1)),ask4=new URLSearchParams(location.search),err=k=>back.get(k)||ask4.get(k)||'';
+  const refused=err('error')?/access_denied/.test(err('error'))&&!/saving/.test(err('error_description'))?'Sign-in was cancelled. Try again when you’re ready.':/saving new user/i.test(err('error_description'))?'That Google account isn’t on the guest list yet. Ask the person who invited you to add it, or try another account.':'Google sign-in didn’t work. Try again in a moment.':'';
   sb=supabase.createClient(CFG.url,CFG.key,{global:{fetch:(u,o={})=>fetch(u,{...o,keepalive:typeof o.body==='string'&&o.body.length<6e4})}});
   sb.auth.onAuthStateChange(e=>{if(e==='SIGNED_OUT'&&account)location.reload()});
   const{data}=await sb.auth.getSession().catch(()=>({data:{}}));
-  if(stale){history.replaceState(null,'',location.pathname);return gate('forgot','That link has expired. Ask for a new one.')}
-  if(data?.session)return reset?gate('newpass'):openCloud(data.session.user);
+  if(refused)history.replaceState(null,'',location.pathname);
+  if(data?.session)return openCloud(data.session.user);
   if(!navigator.onLine){addEventListener('online',()=>location.reload());return note('You’re offline. Your planner will open when you’re back.')}
-  gate(new URLSearchParams(location.search).has('invite')?'signup':'signin');
+  gate(refused);
 }
 
-/* ---------- sign in, sign up, forgotten password ---------- */
+/* ---------- sign in with Google. The database lets in only the addresses on its guest list ---------- */
 const closeGate=()=>{document.body.classList.remove('gated');$('gate').hidden=true;$('gate').innerHTML=''};
 const showGate=html=>{document.body.classList.add('gated');$('gate').hidden=false;$('gate').innerHTML=`<div class="brand"><h1>${esc(CFG.name||'Climb')}</h1><p>Your year, one step at a time.</p></div><div class="panel">${html}</div>`;scrollTo(0,0);$('gate').querySelector('input')?.focus({preventScroll:true})};
-const SAYS={invalid_credentials:'That email and password don’t match. Check both and try again.',user_already_exists:'There’s already an account with that email. Sign in instead.',email_exists:'There’s already an account with that email. Sign in instead.',weak_password:'Choose a longer password, with at least 8 characters.',same_password:'Choose a password you haven’t used here before.',email_not_confirmed:'Open the link we emailed you first, then sign in.',email_address_invalid:'Check the email address.',email_address_not_authorized:'We can’t send emails yet. Message the person who invited you.',over_email_send_rate_limit:'Too many emails sent just now. Try again in an hour.',over_request_rate_limit:'Too many tries. Wait a few minutes and try again.'};
-const GATES={
-  signin:{h:'Sign in',go:'Sign in',alt:[['signup','Create an account'],['forgot','Forgot password?']]},
-  signup:{h:'Create your planner',go:'Create account',alt:[['signin','I have an account']]},
-  forgot:{h:'Reset your password',go:'Email me a link',alt:[['signin','Back to sign in']]},
-  newpass:{h:'Choose a new password',go:'Save password',alt:[]}};
-function gate(mode,say='',email=''){
-  const g=GATES[mode],code=new URLSearchParams(location.search).get('invite')||'';
-  showGate(`<form id="gateForm" novalidate><h2>${g.h}</h2>
-  ${mode==='signup'?`<label class="f">Invite code<input id="g-code" type="text" value="${esc(code)}" autocomplete="off" autocapitalize="characters" maxlength="60"></label>`:''}
-  ${mode==='newpass'?'':`<label class="f">Email<input id="g-email" type="email" value="${esc(email)}" autocomplete="email" maxlength="200"></label>`}
-  ${mode==='forgot'?'':`<label class="f">${mode==='signin'?'Password':'Password (8 characters or more)'}<input id="g-pass" type="password" autocomplete="${mode==='signin'?'current':'new'}-password" maxlength="72"></label>`}
-  ${mode==='signup'?'<label class="tick"><input type="checkbox" id="g-ok"><span>I’m 18 or over and I’ve read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a></span></label>':''}
-  <p class="err" id="gateErr" role="alert"${say?'':' hidden'}>${esc(say)}</p><p class="say" id="gateSay" role="status" hidden></p>
-  <button class="btn go">${g.go}</button><div class="row">${g.alt.map(([k,t])=>`<button type="button" class="link" data-gate="${k}">${t}</button>`).join('')}</div></form>`);
+const G='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.500z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
+function gate(say=''){
+  showGate(`<form id="gateForm"><h2>Sign in to your planner</h2><p>Your planner is saved to your account, so it’s there on any phone or computer.</p>
+  <p class="err" id="gateErr" role="alert"${say?'':' hidden'}>${esc(say)}</p>
+  <button class="btn google">${G}Continue with Google</button>
+  <p class="hint">By continuing, you confirm you’re 18 or over and have read the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</p></form>`);
   $('gateForm').onsubmit=async e=>{
-    e.preventDefault();const v=i=>$('g-'+i)?.value.trim()||'',mail=v('email'),pass=$('g-pass')?.value||'',btn=e.target.querySelector('.go');
-    const bad=(t,i)=>{$('gateErr').textContent=t;$('gateErr').hidden=false;btn.disabled=false;if(i)$('g-'+i).focus()};
-    $('gateErr').hidden=true;
-    if(mode==='signup'&&!v('code'))return bad('Enter the invite code you were sent.','code');
-    if(mode!=='newpass'&&!(mail&&$('g-email').validity.valid))return bad('Enter your email address.','email');
-    if(mode!=='forgot'&&pass.length<(mode==='signin'?1:8))return bad(mode==='signin'?'Enter your password.':SAYS.weak_password,'pass');
-    if(mode==='signup'&&!$('g-ok').checked)return bad('Tick the box to carry on.','ok');
-    btn.disabled=true;
-    const back=location.origin+location.pathname;
-    try{
-      let r;
-      if(mode==='signin')r=await sb.auth.signInWithPassword({email:mail,password:pass});
-      else if(mode==='forgot')r=await sb.auth.resetPasswordForEmail(mail,{redirectTo:back});
-      else if(mode==='newpass')r=await sb.auth.updateUser({password:pass});
-      else{
-        const c=await sb.rpc('check_invite',{p_code:v('code')});if(c.error)throw c.error;
-        if(!c.data)return bad('That invite code isn’t working. Check it, or ask for a new one.','code');
-        r=await sb.auth.signUp({email:mail,password:pass,options:{data:{invite:v('code')},emailRedirectTo:back}});
-      }
-      if(r.error)throw r.error;
-      if(mode==='forgot'||mode==='signup'&&!r.data.session){$('gateSay').textContent=mode==='forgot'?'If there’s an account for that email, a link is on its way.':'Check your email and open the link to finish.';$('gateSay').hidden=false;return btn.disabled=false}
-      if(location.search||mode==='newpass')history.replaceState(null,'',location.pathname);
-      openCloud(r.data.user);
-    }catch(x){bad(SAYS[x?.code]||(navigator.onLine?'Something went wrong. Try again in a moment.':'You’re offline. Connect and try again.'))}
+    e.preventDefault();const btn=e.target.querySelector('.google'),bad=t=>{$('gateErr').textContent=t;$('gateErr').hidden=false;btn.disabled=false};
+    if(!navigator.onLine)return bad('You’re offline. Connect and try again.');
+    btn.disabled=true;$('gateErr').hidden=true;
+    const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).catch(x=>({error:x}));
+    if(error)bad('Google sign-in didn’t open. Try again in a moment.');
   };
 }
-$('gate').addEventListener('click',e=>{const b=e.target.closest('[data-gate]');if(b)gate(b.dataset.gate,'',$('g-email')?.value||'')});
+addEventListener('pageshow',e=>{const b=document.querySelector('.google');if(e.persisted&&b)b.disabled=false});   // came back without choosing an account
 $('signOut').onclick=async()=>{
   flushAll();for(let i=0;i<20&&(pend.size||fly.size);i++)await new Promise(r=>setTimeout(r,150));
   const leave=async()=>{pend.clear();fly.clear();localStorage.removeItem(STASH);await sb.auth.signOut({scope:'local'});location.replace(location.pathname)};
@@ -804,7 +777,7 @@ const minute=()=>setTimeout(()=>{roll();minute()},60050-Date.now()%60000);minute
 const isNew=()=>!get('me').started&&!ids('').some(i=>/^(goal|habit|day|todo)-/.test(i));
 const IDEAS=[['📖','Read'],['🏃','Exercise'],['✏️','Study'],['💻','Coding'],['🧘','Meditate'],['🌿','Walk outside'],['😴','Sleep on time'],['🎧','Practise a language'],['🎨','Make something'],['🍎','Eat well'],['💰','Track spending'],['💊','Take medicine']];
 function welcome(){
-  const v={name:'',word:'',goals:['','',''],picked:new Set(),own:[]},y=wordYear();let step=0;
+  const v={name:String(account?.user_metadata?.full_name||account?.user_metadata?.name||'').split(' ')[0].slice(0,60),word:'',goals:['','',''],picked:new Set(),own:[]},y=wordYear();let step=0;
   const keep=()=>{
     if(step===0){v.name=$('w-name').value.trim();v.word=$('w-word').value.trim()}
     if(step===1)v.goals=v.goals.map((_,i)=>$('w-g'+i).value.trim());

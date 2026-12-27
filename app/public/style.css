@@ -288,7 +288,7 @@ input.pop{animation:pop .42s ease-out}@keyframes pop{0%{transform:scale(.8)}40%{
 #gate form{display:grid;gap:16px}#gate h2{font-size:26px}
 #gate .row{justify-content:space-between;gap:10px}
 #gate .say{font-weight:600}
-.link{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+#gate .google{min-height:52px;background:#fff;color:var(--ink);font-size:16px;gap:12px;box-shadow:0 0 0 1.5px #8a6ea8,0 4px 14px #3b235926}#gate .google:hover:not(:disabled){background:#f7f0fb}
 #gate .picks span{padding:0 14px;gap:8px;display:flex;align-items:center}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 @media(max-width:640px){#gate{margin:0 auto}}
